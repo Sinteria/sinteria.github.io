@@ -1,0 +1,96 @@
+name: Consolidar la web de Sinteria Group
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_name: ${{ steps.prepare.outputs.artifact_name }}
+    steps:
+      - name: Obtener archivos
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Preparar redirecciones y conservar el demo
+        id: prepare
+        run: |
+          python3 - "$RUNNER_TEMP/sinteria-espejo" <<'PY'
+          import shutil
+          import sys
+          from pathlib import Path
+
+          public = Path(sys.argv[1])
+          public.mkdir(parents=True, exist_ok=True)
+          domain = "https://sinteriagroup.com/"
+          shutil.copytree("inventarios", public / "inventarios")
+          shutil.copyfile("favicon.ico", public / "favicon.ico")
+
+          routes = {
+              "index.html", "contacto.html", "servicios.html", "legal.html",
+              "pagina-web-personalizada.html", "sistema-personalizado.html",
+              "sistemas-de-inventario.html", "sistema-inventarios-google-sheets.html",
+              "automatizacion-google-sheets-apps-script.html",
+              "sistema-compras-requerimientos.html", "sistema-prestamos-pagos.html",
+          } | {path.name for path in Path.cwd().glob("web-para-*.html")}
+          for route in sorted(routes):
+              target = domain if route == "index.html" else domain + route
+              page = f"""<!doctype html>
+          <html lang="es-PE">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Sinteria Group | Sitio oficial</title>
+            <link rel="canonical" href="{target}">
+            <meta http-equiv="refresh" content="0; url={target}">
+          </head>
+          <body><main><h1>Sinteria Group</h1><p><a href="{target}">Ir al sitio oficial de Sinteria Group</a></p></main></body>
+          </html>
+          """
+              (public / route).write_text(page, encoding="utf-8")
+          (public / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
+          (public / "404.html").write_text(
+              '<!doctype html><html lang="es-PE"><head><meta charset="utf-8">'
+              '<meta name="robots" content="noindex, follow">'
+              '<meta name="viewport" content="width=device-width, initial-scale=1">'
+              '<title>Página no encontrada | Sinteria Group</title></head>'
+              '<body><h1>Página no encontrada</h1>'
+              '<p><a href="https://sinteriagroup.com/">Sinteria Group</a></p>'
+              '<p><a href="/inventarios/">Demo de inventarios</a></p></body></html>\n',
+              encoding="utf-8",
+          )
+          print(f"{len(routes)} rutas antiguas apuntan al dominio oficial. Demo de inventarios conservado.")
+          PY
+          echo "artifact_name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Empaquetar la web
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/sinteria-espejo
+          name: ${{ steps.prepare.outputs.artifact_name }}
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
