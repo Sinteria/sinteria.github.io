@@ -36,6 +36,9 @@ jobs:
           domain = "https://sinteriagroup.com/"
           shutil.copytree("inventarios", public / "inventarios")
           shutil.copyfile("favicon.ico", public / "favicon.ico")
+          preview = Path("vylee.html")
+          if preview.is_file() and not preview.is_symlink():
+              shutil.copyfile(preview, public / preview.name)
           for verification in Path.cwd().glob("google*.html"):
               if re.fullmatch(r"google[a-zA-Z0-9]{12,64}\.html", verification.name) and verification.is_file() and not verification.is_symlink():
                   shutil.copyfile(verification, public / verification.name)
