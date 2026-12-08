@@ -1624,9 +1624,20 @@ body[data-tone="dark"] .site-header .map-dropdown a:focus-visible { outline-colo
 .map-hero > div { align-self: center; padding: clamp(1.6rem, 6vw, 5.4rem); }
 .map-hero h1 { color: #fff; margin: 0 0 .75rem; }
 .map-hero p { font-size: clamp(1rem, 1.7vw, 1.24rem); color: #fff; margin: 0; max-width: 38ch; }
-.map-hero figure { margin: 0; min-height: 15rem; max-height: 25rem; background: #151311; }
-.map-hero img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.map-hero .founder-cover img { object-fit: contain; }
+.map-hero figure {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  margin: 0;
+  background: #151311;
+}
+.map-hero figure > img {
+  width: 100%;
+  height: clamp(15rem, 27vw, 25rem);
+  object-fit: cover;
+  object-position: center;
+}
+.map-hero .founder-cover > img { object-fit: contain; }
 .topic-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1756,7 +1767,7 @@ body[data-tone="dark"] .site-header .map-dropdown a:focus-visible { outline-colo
 }
 @media (max-width: 43rem) {
   .map-hero.with-photo, .map-article, .campaign-list, .nfc-experience { grid-template-columns: minmax(0, 1fr); }
-  .map-hero figure { height: clamp(12rem, 52vw, 18rem); }
+  .map-hero figure > img { height: clamp(12rem, 52vw, 18rem); }
   .map-article figure { max-width: 26rem; }
   .map-article img { max-height: 26rem; }
   .nfc-experience figure img { max-height: 15rem; object-position: 50% 58%; }
@@ -1926,13 +1937,14 @@ body[data-tone="dark"] .cart-count { background: var(--map-champagne); }
   transform: translateY(var(--offset));
 }
 .official-gallery .art-crop { --art-max-height: clamp(26rem, 62vw, 42rem); }
-.founder-cover, .founder-spread figure { display: grid; place-items: center; }
-.founder-cover .art-crop { --art-max-height: 25rem; }
+.founder-spread figure { display: grid; place-items: center; }
+.map-hero .art-crop { --art-max-height: 25rem; }
 .map-article .art-crop { --art-max-height: 31rem; }
 .founder-spread .art-crop { --art-max-height: 42rem; }
 .cart-item .art-crop { border-radius: 5px; }
 
 @media (max-width: 43rem) {
+  .map-hero .art-crop { --art-max-height: clamp(17rem, 90vw, 24rem); }
   .map-article .art-crop { --art-max-height: 26rem; }
   .founder-spread .art-crop { --art-max-height: 30rem; }
 }
@@ -2960,7 +2972,7 @@ window.VYLEE_MAP = [
   </div>`;
 
   function breadcrumb(...crumbs) {
-    const links = [['Inicio', '#/'], ...crumbs];
+    const links = [['Inicio', '#/'], ...crumbs.filter(([, href]) => href !== '#/')];
     return `<nav class="breadcrumb" aria-label="Ruta de navegación">${links.map(([name, href], idx) =>
       `${idx ? '<span aria-hidden="true">/</span>' : ''}${href ? `<a href="${href}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`}`
     ).join('')}</nav>`;
